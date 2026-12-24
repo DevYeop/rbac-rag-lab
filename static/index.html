@@ -5,97 +5,195 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>권한별 청크 조회 RAG</title>
 <style>
-  :root { --line: #dfe3e8; --muted: #5f6b7a; --main: #1f5eff; --bg: #f5f6f8; }
+  /* shadcn/ui의 zinc 색과 모양을 CSS 변수로 옮겼다. */
+  :root {
+    --background: #ffffff;
+    --foreground: #09090b;
+    --muted: #f4f4f5;
+    --muted-foreground: #63636b;
+    --border: #e4e4e7;
+    --primary: #18181b;
+    --primary-foreground: #fafafa;
+    --ring: #a1a1aa;
+    --destructive: #b91c1c;
+    --radius: 8px;
+    --shadow: 0 1px 2px rgb(0 0 0 / .05);
+  }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; font: 15px/1.6 "Pretendard", "Malgun Gothic", system-ui, sans-serif; color: #1b2430; background: var(--bg); }
-  button, input, select { font: inherit; }
-  button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
-  button.main { background: var(--main); border-color: var(--main); color: #fff; }
+  body { margin: 0; font: 14px/1.6 "Pretendard", "Malgun Gothic", system-ui, sans-serif; color: var(--foreground); background: var(--background); word-break: keep-all; overflow-wrap: anywhere; }
+  h1, h2, p { margin: 0; }
+  h2 { font-size: 14px; font-weight: 600; }
+  a { color: inherit; font-weight: 500; text-underline-offset: 4px; }
+  .muted { color: var(--muted-foreground); font-size: 13px; }
+
+  /* 버튼, 입력 */
+  button, input, select { font: inherit; color: inherit; }
+  button { height: 36px; padding: 0 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); box-shadow: var(--shadow); font-weight: 500; white-space: nowrap; cursor: pointer; }
+  button:hover { background: var(--muted); }
+  button.main { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+  button.main:hover { background: #2f2f33; }
   button:disabled { opacity: .5; cursor: wait; }
-  input, select { padding: 8px 10px; border: 1px solid #c5ccd5; border-radius: 8px; background: #fff; }
-  h2 { font-size: 17px; margin: 0 0 10px; }
-  .muted { color: var(--muted); font-size: 13px; }
-  .error { color: #b42318; min-height: 1.6em; margin: 0; }
+  input, select { height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); box-shadow: var(--shadow); }
+  input::placeholder { color: var(--muted-foreground); }
+  :is(button, input, select, a):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
-  #login { width: 340px; margin: 14vh auto; padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
-  #login h1 { font-size: 20px; margin: 0 0 4px; }
-  #login label { display: block; margin-top: 14px; font-size: 13px; }
-  #login input, #login button { width: 100%; }
-  #login button { margin-top: 18px; }
+  /* 카드, 배지, 알림 */
+  .card { background: var(--background); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+  .badge { display: inline-block; padding: 1px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 18px; }
+  .badge.public { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+  .badge.staff { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .badge.admin { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+  .error { color: var(--destructive); font-size: 13px; }
+  .error:empty { display: none; }
 
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--line); }
-  header strong { font-size: 16px; }
+  /* 로그인 */
+  #login { width: min(384px, calc(100% - 32px)); margin: 16vh auto 0; padding: 24px; display: grid; gap: 16px; }
+  #login h1 { font-size: 20px; letter-spacing: -.01em; }
+  #login label { display: grid; gap: 6px; font-weight: 500; }
+  #login input { width: 100%; }
+
+  /* 앱 틀: 헤더 + 세 칸이 화면 높이를 꽉 채운다 */
+  #main { height: 100dvh; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 60px; padding: 10px 20px; border-bottom: 1px solid var(--border); }
+  header strong { font-size: 15px; }
   header .space { flex: 1; }
-  .badge { display: inline-block; padding: 0 8px; border-radius: 6px; font-size: 13px; background: #e9edf2; }
-  .badge.public { background: #dff3e4; color: #14532d; }
-  .badge.staff { background: #dde9ff; color: #1e3a8a; }
-  .badge.admin { background: #fde4dc; color: #8a2c0d; }
-  #mismatch { padding: 8px 20px; background: #fff4d6; border-bottom: 1px solid #f0d998; }
+  #roles { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+  #roles.different { border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 3px #fef3c7; }
+  #roleSign { font-weight: 700; color: var(--muted-foreground); }
+  #roles.different #roleSign { color: #b45309; font-size: 18px; line-height: 1; }
+  #mismatch { padding: 12px 20px; border-bottom: 1px solid #fcd34d; background: #fffbeb; color: #78350f; }
+  #mismatch strong { display: block; }
 
-  #layout { display: grid; grid-template-columns: 220px minmax(0, 1fr) 340px; gap: 16px; padding: 16px 20px; max-width: 1360px; margin: 0 auto; align-items: start; }
-  .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  #chats button { display: block; width: 100%; margin-top: 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-color: transparent; background: var(--bg); }
-  #chats button.on { border-color: var(--main); }
-  .question { margin: 18px 0 8px; font-weight: 700; }
-  .question:first-child { margin-top: 0; }
-  .answer { white-space: pre-wrap; padding: 12px 14px; background: var(--bg); border-radius: 10px; }
-  .answer.locked { background: #fbeae7; color: #8a2c0d; }
-  .sources { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
-  a { color: var(--main); }
-  #ask { display: flex; gap: 8px; margin-top: 18px; }
-  #ask input { flex: 1; min-width: 0; }
-  dl { display: grid; grid-template-columns: 84px 1fr; margin: 0 0 12px; font-size: 14px; }
-  dt { color: var(--muted); } dd { margin: 0; }
-  #admin { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 2fr; gap: 24px; }
+  #layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 256px minmax(0, 1fr) 360px; }
+  #layout > * { min-height: 0; }
+  #sidebar { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-right: 1px solid var(--border); background: #fafafa; overflow-y: auto; }
+  #chats { display: grid; gap: 2px; }
+  #chats button { width: 100%; padding: 0 10px; border-color: transparent; background: none; box-shadow: none; font-weight: 400; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+  #chats button:hover { background: var(--muted); }
+  #chats button.on { background: #e9e9eb; font-weight: 500; }
+  #chats:empty::before { content: "아직 대화가 없습니다."; color: var(--muted-foreground); font-size: 13px; }
+
+  #chat { display: flex; flex-direction: column; }
+  #messages { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 24px 32px; }
+  #messages > * { max-width: 760px; margin: 0 auto; }
+  #messages > article + article { margin-top: 32px; }
+  .question { width: fit-content; max-width: 85%; margin: 0 0 12px auto; padding: 8px 14px; border-radius: 12px; background: var(--primary); color: var(--primary-foreground); }
+  .reply { padding: 16px; }
+  .answer { white-space: pre-wrap; font-size: 15px; line-height: 1.7; }
+  .note { margin-top: 12px; }
+  .locked { padding: 12px 14px; border: 1px solid #fecaca; border-radius: var(--radius); background: #fef2f2; color: var(--destructive); }
+  .sources { margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); }
+  .sources:empty { display: none; }
+  .sources li { display: flex; align-items: baseline; gap: 10px; padding: 7px 12px; font-size: 13px; }
+  .sources li + li { border-top: 1px solid var(--border); }
+  .sources .badge { min-width: 56px; text-align: center; }
+  .empty { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 100%; text-align: center; }
+  .empty h2 { font-size: 20px; letter-spacing: -.01em; }
+  .empty div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+
+  #composer { padding: 14px 24px 18px; border-top: 1px solid var(--border); background: var(--background); }
+  #composer > * { max-width: 760px; margin: 0 auto; }
+  #composer .error { padding-bottom: 8px; }
+  #ask { display: flex; gap: 8px; }
+  #ask input { flex: 1; min-width: 0; height: 40px; }
+  #ask button { height: 40px; }
+
+  #source { padding: 20px; border-left: 1px solid var(--border); overflow-y: auto; }
+  #source h2 { margin-bottom: 12px; }
+  #source .hint { padding: 32px 16px; border: 1px dashed #d4d4d8; border-radius: var(--radius); text-align: center; }
+  #source dl { display: grid; grid-template-columns: 72px 1fr; gap: 6px 8px; margin: 0; padding: 14px 16px; font-size: 13px; }
+  dt { color: var(--muted-foreground); }
+  dd { margin: 0; }
+  #source .text { padding: 14px 16px; border-top: 1px solid var(--border); white-space: pre-wrap; }
+
+  /* 관리자 화면 */
+  #admin { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; background: #fafafa; }
+  #admin > * { max-width: 1120px; margin: 0 auto; }
+  #admin .tables { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; margin-top: 16px; }
+  #admin h1 { font-size: 20px; letter-spacing: -.01em; }
+  #admin .title { padding: 14px 16px; border-bottom: 1px solid var(--border); }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; }
-  td select { padding: 3px 6px; }
-  @media (max-width: 900px) { #layout, #admin { grid-template-columns: minmax(0, 1fr); } }
+  th, td { padding: 6px 16px; text-align: left; }
+  th { height: 38px; color: var(--muted-foreground); font-weight: 500; font-size: 13px; }
+  tr + tr { border-top: 1px solid var(--border); }
+  tr:not(:first-child):hover { background: #fafafa; }
+  td:last-child, th:last-child { width: 140px; }
+  td select { height: 32px; width: 108px; padding: 0 8px; }
+
+  /* 좁은 화면: 세로로 쌓는다 */
+  @media (max-width: 900px) {
+    #main { height: auto; min-height: 100dvh; }
+    header { padding: 10px 16px; }
+    #layout { display: block; }
+    #sidebar { max-height: 190px; border-right: 0; border-bottom: 1px solid var(--border); }
+    #messages { min-height: 45vh; padding: 20px 16px; overflow: visible; }
+    .empty { min-height: 40vh; }
+    #composer { position: sticky; bottom: 0; padding: 12px 16px; }
+    #source { border-left: 0; border-top: 1px solid var(--border); padding: 16px; }
+    #admin { padding: 16px; }
+    #admin .tables { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
 </head>
 <body>
 
-<form id="login" hidden>
-  <h1>사내 문서 챗봇</h1>
-  <div class="muted">내 권한으로 볼 수 있는 자료만 찾아 답합니다.</div>
+<form id="login" class="card" hidden>
+  <div>
+    <h1>사내 문서 챗봇</h1>
+    <p class="muted">내 권한으로 볼 수 있는 자료만 찾아 답합니다.</p>
+  </div>
   <label>아이디 <input name="username" autocomplete="username" placeholder="mina, joon, sora" required></label>
   <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required></label>
-  <button class="main">로그인</button>
   <p class="error" id="loginError" role="alert"></p>
+  <button class="main">로그인</button>
 </form>
 
 <div id="main" hidden>
   <header>
     <strong>사내 문서 챗봇</strong>
-    <span id="username"></span>
-    <span>지금 DB 권한 <span class="badge" id="dbRole"></span></span>
-    <span>토큰에 적힌 권한 <span class="badge" id="tokenRole"></span></span>
+    <div id="roles">
+      <span>지금 DB 권한 <span class="badge" id="dbRole"></span></span>
+      <span id="roleSign"></span>
+      <span>토큰에 적힌 권한 <span class="badge" id="tokenRole"></span></span>
+    </div>
     <span class="muted" id="mode"></span>
     <span class="space"></span>
+    <span id="username"></span>
     <button id="adminButton" hidden>권한 관리</button>
     <button id="logout">로그아웃</button>
   </header>
-  <div id="mismatch" hidden>토큰의 권한과 DB의 권한이 다릅니다. 서버는 DB 권한으로 판단합니다.</div>
+  <div id="mismatch" role="status" hidden>
+    <strong id="mismatchTitle"></strong>
+    토큰은 로그인할 때의 권한을 그대로 들고 있습니다. 서버는 DB 권한으로 판단합니다.
+  </div>
+
+  <section id="admin" hidden>
+    <h1>권한 관리</h1>
+    <p class="muted">바꾸면 다음 요청부터 바로 적용됩니다. 다시 로그인하지 않아도 됩니다.</p>
+    <p class="error" id="adminError" role="alert"></p>
+    <div class="tables">
+      <div class="card"><h2 class="title">사용자 권한</h2><table id="users"></table></div>
+      <div class="card"><h2 class="title">문서 등급</h2><table id="documents"></table></div>
+    </div>
+  </section>
 
   <div id="layout">
-    <section class="panel" id="admin" hidden>
-      <div><h2>사용자 권한</h2><table id="users"></table></div>
-      <div><h2>문서 등급</h2><table id="documents"></table></div>
-    </section>
-    <nav class="panel">
+    <nav id="sidebar" aria-label="대화 목록">
       <button class="main" id="newChat">새 대화</button>
       <div id="chats"></div>
     </nav>
-    <main class="panel">
+    <main id="chat">
       <div id="messages"></div>
-      <form id="ask">
-        <input name="question" aria-label="질문" placeholder="예: 내년 연봉 인상률은 얼마인가요?" minlength="2" maxlength="500" required>
-        <button class="main">질문</button>
-      </form>
-      <p class="error" id="askError" role="alert"></p>
+      <div id="composer">
+        <p class="error" id="askError" role="alert"></p>
+        <form id="ask">
+          <input name="question" aria-label="질문" autocomplete="off" placeholder="사내 문서에 대해 물어보세요" minlength="2" maxlength="500" required>
+          <button class="main">질문</button>
+        </form>
+      </div>
     </main>
-    <aside class="panel" id="source"></aside>
+    <aside id="source" aria-label="인용 원문"></aside>
   </div>
 </div>
 
@@ -159,18 +257,22 @@ async function refreshMe() {
     $(id).textContent = role;
     $(id).className = "badge " + role;
   }
-  $("mismatch").hidden = me.db_role === me.token_role;
+  const same = me.db_role === me.token_role;
+  $("roles").classList.toggle("different", !same);
+  $("roleSign").textContent = same ? "=" : "≠";
+  $("mismatchTitle").textContent = `토큰에는 ${me.token_role}, DB에는 ${me.db_role}입니다. 서로 다릅니다.`;
+  $("mismatch").hidden = same;
   $("mode").textContent = (me.vector_search ? "벡터 검색" : "키워드 검색") + " · " +
     (me.llm ? "LLM 답변" : "원문 발췌 (OPENAI_API_KEY 없음)");
   $("adminButton").hidden = me.db_role !== "admin";
-  if (me.db_role !== "admin") $("admin").hidden = true;
+  if (me.db_role !== "admin") showAdmin(false);
 }
 
 async function start() {
   await refreshMe();
   $("login").hidden = true;
   $("main").hidden = false;
-  $("admin").hidden = true;
+  showAdmin(false);
   await openChat(null);
   await loadChats();
   await openSource();
@@ -189,8 +291,22 @@ async function loadChats() {
 async function openChat(id) {
   const messages = id ? await api("/api/chats/" + id) : [];
   chatId = id;
-  $("messages").replaceChildren(...messages.flatMap(messageNodes));
-  if (!id) $("messages").append(el("div", "궁금한 것을 물어보세요. 같은 질문도 권한에 따라 답이 달라집니다.", "muted"));
+  $("messages").replaceChildren(...messages.map(messageNode));
+  if (!id) $("messages").append(emptyChat());
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+// 빈 대화의 안내. 예시를 누르면 입력창에 채워 준다.
+function emptyChat() {
+  const box = el("section", "", "empty");
+  const examples = el("div");
+  for (const text of ["연봉 조정 일정과 인상률을 알려 주세요", "남은 연차는 이월되나요?", "하늘노트 요금은 얼마인가요?"]) {
+    const button = el("button", text);
+    button.onclick = () => { $("ask").question.value = text; $("ask").question.focus(); };
+    examples.append(button);
+  }
+  box.append(el("h2", "무엇이 궁금한가요?"), el("p", "같은 질문도 권한에 따라 답이 달라집니다.", "muted"), examples);
+  return box;
 }
 
 function sourceLink(id, text) {
@@ -199,10 +315,12 @@ function sourceLink(id, text) {
   return link;
 }
 
-function messageNodes(message) {
-  const question = el("div", message.question, "question");
+function messageNode(message) {
+  const box = el("article");
+  box.append(el("div", message.question, "question"));
   if (message.hidden) {
-    return [question, el("div", "지금 권한으로 볼 수 없는 자료를 근거로 한 답변이라 가렸습니다.", "answer locked")];
+    box.append(el("div", "지금 권한으로 볼 수 없는 자료를 근거로 한 답변이라 가렸습니다.", "locked"));
+    return box;
   }
   // 답변 속 [12]를 원문 링크로 바꾼다. 실제 근거에 있는 번호만 링크가 된다.
   const ids = message.sources.map((s) => String(s.id));
@@ -220,7 +338,10 @@ function messageNodes(message) {
   const search = message.search_mode === "vector" ? "벡터 검색" : "키워드 검색";
   const how = { llm: "LLM 답변", excerpt: "원문 발췌", none: "찾은 자료 없음" }[message.answer_mode];
   const note = `${search} · ${how}` + (ids.length ? ` · 답변에 쓴 자료 ${ids.length}개` : "");
-  return [question, answer, el("div", note, "muted"), list];
+  const reply = el("div", "", "reply card");
+  reply.append(answer, el("div", note, "note muted"), list);
+  box.append(reply);
+  return box;
 }
 
 $("newChat").onclick = () => run(async () => { await openChat(null); await loadChats(); });
@@ -235,7 +356,10 @@ $("ask").onsubmit = (event) => {
     const message = await api("/api/ask", "POST", { question: form.question.value, chat_id: chatId });
     if (!chatId) $("messages").replaceChildren();
     chatId = message.chat_id;
-    $("messages").append(...messageNodes(message));
+    const node = messageNode(message);
+    $("messages").append(node);
+    node.scrollIntoView({ block: "nearest" });
+    $("messages").scrollTop = $("messages").scrollHeight;
     form.reset();
     await loadChats();
     await refreshMe();
@@ -243,8 +367,9 @@ $("ask").onsubmit = (event) => {
 };
 
 async function run(work) {
-  $("askError").textContent = "";
-  try { await work(); } catch (error) { $("askError").textContent = error.message; }
+  const show = (text) => { $("askError").textContent = $("adminError").textContent = text; };
+  show("");
+  try { await work(); } catch (error) { show(error.message); }
 }
 
 // ---------- 인용 원문: 링크를 누를 때마다 서버가 권한을 다시 검사한다 ----------
@@ -252,7 +377,7 @@ async function openSource() {
   const box = $("source");
   const id = location.hash.match(/^#chunk-(\d+)$/)?.[1];
   box.replaceChildren(el("h2", "인용 원문"));
-  if (!id) return box.append(el("div", "답변의 번호를 누르면 원문이 열립니다.", "muted"));
+  if (!id) return box.append(el("div", "답변의 번호를 누르면 원문이 열립니다.", "hint muted"));
   try {
     const c = await api("/api/chunks/" + id);
     const info = el("dl");
@@ -264,8 +389,12 @@ async function openSource() {
       el("dt", "버전"), el("dd", "v" + c.version),
       el("dt", "수정 시각"), el("dd", new Date(c.updated_at).toLocaleString("ko-KR")),
     );
-    box.append(info, el("div", c.content, "answer"));
-  } catch (error) { box.append(el("div", error.message, "answer locked")); }
+    const card = el("div", "", "card");
+    card.append(info, el("div", c.content, "text"));
+    box.append(card);
+  } catch (error) { box.append(el("div", error.message, "locked")); }
+  // 세로로 쌓인 좁은 화면에서는 원문 위치로 내려 준다.
+  if (matchMedia("(max-width: 900px)").matches) box.scrollIntoView({ block: "nearest" });
 }
 window.onhashchange = openSource;
 // 같은 링크를 다시 눌러도 권한을 다시 확인한다.
@@ -302,9 +431,16 @@ async function loadAdmin() {
     levelSelect(d.level, d.title + " 등급", (level) => api("/api/admin/documents/" + d.id, "PATCH", { level }))]));
 }
 
+function showAdmin(open) {
+  $("admin").hidden = !open;
+  $("layout").hidden = open;
+  $("adminButton").textContent = open ? "대화로 돌아가기" : "권한 관리";
+}
+
 $("adminButton").onclick = () => run(async () => {
-  if ($("admin").hidden) await loadAdmin();
-  $("admin").hidden = !$("admin").hidden;
+  const open = $("admin").hidden;
+  if (open) await loadAdmin();
+  showAdmin(open);
 });
 
 if (sessionStorage.getItem("token")) start().catch(showLogin); else showLogin();
