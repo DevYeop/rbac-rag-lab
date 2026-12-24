@@ -28,19 +28,6 @@ id | username | role           id | heading     | level
                                13 | 급여 테이블  | admin
 ```
 
-```sql
--- user_id만 JWT에서 꺼내고, 권한은 지금 DB 값을 씁니다
-SELECT c.* FROM rbac_lab.chunks c
-JOIN rbac_lab.app_users u ON u.id = :user_id
-WHERE c.level = 'public'
-   OR (c.level = 'staff' AND u.role IN ('staff','admin'))
-   OR u.role = 'admin';
-```
-
-minji는 11번과 12번을 봅니다. 관리자가 minji의 `role`을 `public`으로 바꾸면 다음 조회부터 11번만 나옵니다. SQL도 토큰도 그대로인데 결과가 바뀝니다.
-
-실제 코드도 같은 모양입니다. [`search.py`](search.py)의 `READABLE_CHUNKS`가 이 조건이고 키워드 검색, 벡터 검색, 인용 원문 조회가 모두 이것을 씁니다.
-
 ### 세션에서 JWT로 바뀌는 것과 그대로인 것
 
 | | 지난 수업: 세션 | 이번 수업: JWT |
@@ -50,9 +37,6 @@ minji는 11번과 12번을 봅니다. 관리자가 minji의 `role`을 `public`�
 | 서버가 여러 대일 때 | 세션 저장소를 함께 써야 한다 | 같은 서명 키만 있으면 된다 |
 | 즉시 로그아웃·폐기 | 세션을 지우면 끝난다 | 어렵다. 만료 전 토큰은 계속 유효하다 |
 | **인가: 무엇을 볼 수 있나** | **DB의 현재 권한** | **DB의 현재 권한** (그대로) |
-
-> **매번 DB를 볼 거면 JWT를 왜 쓰나요?**
-> 신원을 확인할 때 세션 저장소가 필요 없기 때문입니다. 대신 이미 나간 토큰을 바로 폐기하기 어려워 만료 시간을 짧게 둡니다.
 
 ### 권한을 토큰에 들고 있으면 안 되는 이유
 
