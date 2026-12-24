@@ -198,6 +198,10 @@ flowchart LR
 > 권한 없는 번호와 없는 번호에 **똑같이** "자료를 찾을 수 없습니다."(**404**)라고 답합니다.
 > 403을 주면 **그 자료가 있다는 사실**이 드러납니다.
 
+<a href="https://http.cat/status/403"><img src="https://http.cat/images/403.jpg" width="420" alt="403 Forbidden: 막아섰다는 것은 그 안에 무언가 있다는 뜻 (출처: http.cat)"></a>
+
+*403 Forbidden은 "있는데 너는 안 돼"라고 말해 버립니다. 짤 출처: [http.cat](https://http.cat/status/403)*
+
 **GitHub도 이렇게 합니다.** 권한 없는 private repo에 접근하면 `403 Forbidden` 대신 `404 Not Found`를 돌려줍니다. 비공개 저장소가 있는지 확인해 주지 않으려는 것입니다([GitHub 공식 문서](https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api#404-not-found-for-an-existing-resource)). 아래는 없는 저장소 주소를 열었을 때의 화면입니다. 로그인하지 않았거나 권한이 없으면 private repo도 같은 404를 받습니다.
 
 ![GitHub의 404 화면](docs/images/11-github-404.png)
