@@ -156,6 +156,10 @@ JOIN rbac_lab.documents d ON d.id = c.document_id
 ORDER BY c.id LIMIT 5;
 ```
 
+**테이블에서 직접 보기** Neon Data Editor에서 `rbac_lab.chunks`를 열면 청크마다 `level`이 들어 있습니다. 같은 행에 원문(`content`)과 벡터(`embedding`)도 함께 있습니다.
+
+![Neon Data Editor의 chunks 테이블. 30개 청크 행마다 level 열에 public, staff, admin이 들어 있다](docs/images/10-neon-data-editor.png)
+
 ## 4. 권한별 청크 조회
 
 권한 조건은 검색 SQL의 `WHERE`에 있습니다. 볼 수 없는 청크는 DB 밖으로 나오지 않습니다.
