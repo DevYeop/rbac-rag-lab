@@ -1,0 +1,7 @@
+fastapi>=0.168,<1
+uvicorn>=0.58,<1
+psycopg[binary]>=3.3,<4
+PyJWT>=2.15,<3
+argon2-cffi>=25,<26
+openai>=3.76,<4
+python-dotenv>=1.2,<2
