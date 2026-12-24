@@ -141,13 +141,6 @@ flowchart LR
     C --> L[LLM 답변]
 ```
 
-| 상태 | 검색 | 답변 |
-|---|---|---|
-| `OPENAI_API_KEY` 없음 | 키워드 검색 | 원문 발췌 |
-| 키 있음 + `embed.py` 실행 | 벡터 검색 (`text-embedding-3-small`, 1536차원) | LLM 답변 (`CHAT_MODEL`) |
-
-두 검색 모두 `READABLE_CHUNKS`를 씁니다. 상위 4개를 뽑은 **뒤** 파이썬에서 거르면 안 됩니다. 4개가 모두 관리자 문서라면 볼 수 있는 자료가 있는데도 결과가 비어 버립니다.
-
 같은 질문에 mina와 joon은 이렇게 다른 답을 받습니다.
 
 ![mina는 public 자료 하나만 근거로 쓴다](docs/images/02-ask-mina.png)
