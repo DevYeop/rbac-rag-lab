@@ -95,8 +95,6 @@ sequenceDiagram
 
 JWT의 내용은 암호화되지 않습니다. 누구나 열어 볼 수 있으니 비밀을 담지 않습니다. 서명은 내용이 바뀌지 않았다는 것만 보장합니다.
 
-코드는 [`auth.py`](auth.py)에 있습니다. `make_token`이 발급하고 `read_token`이 검증합니다. `algorithms=["HS256"]`을 서버가 직접 정해 두어야 서명 없는 토큰을 막습니다. 비밀번호는 Argon2id 해시로만 저장합니다.
-
 ![로그인 화면](docs/images/01-login.png)
 
 **확인하기**
